@@ -1,0 +1,752 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Froggy Jump: Petualangan Teks Deskripsi</title>
+    <style>
+        :root {
+            --water-bg: #0077be;
+            --water-deep: #004466;
+            --leaf-green: #2e7d32;
+            --leaf-hover: #388e3c;
+            --accent-yellow: #ffca28;
+            --danger-red: #d32f2f;
+            --card-bg: rgba(255, 255, 255, 0.95);
+            --text-color: #1a237e;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background: linear-gradient(180deg, #81d4fa 0%, var(--water-bg) 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        /* Canvas untuk Animasi Gelombang & Percikan Air */
+        #waterCanvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+            pointer-events: none;
+        }
+
+        /* Game Container */
+        .game-wrapper {
+            position: relative;
+            z-index: 2;
+            width: 95%;
+            max-width: 850px;
+            background: var(--card-bg);
+            border-radius: 20px;
+            box-shadow: 0 12px 32px rgba(0,0,0,0.25);
+            border: 4px solid #4fc3f7;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            min-height: 620px;
+        }
+
+        /* Header UI Status */
+        header {
+            background: linear-gradient(135deg, #0288d1, var(--water-deep));
+            color: white;
+            padding: 12px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.15);
+        }
+
+        .user-info {
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 1.1rem;
+        }
+
+        .stats-group {
+            display: flex;
+            gap: 15px;
+            align-items: center;
+            font-weight: bold;
+        }
+
+        .stat-badge {
+            background: rgba(255,255,255,0.2);
+            padding: 6px 12px;
+            border-radius: 20px;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        /* Screen Controls */
+        .screen {
+            display: none;
+            padding: 25px;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            flex: 1;
+            text-align: center;
+        }
+
+        .screen.active {
+            display: flex;
+        }
+
+        /* Elements Styling */
+        h1, h2 {
+            color: var(--text-color);
+            margin-bottom: 12px;
+        }
+
+        p {
+            color: #424242;
+            line-height: 1.5;
+            margin-bottom: 15px;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #ff9800, #f57c00);
+            color: white;
+            border: none;
+            padding: 12px 28px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            border-radius: 25px;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            box-shadow: 0 4px 12px rgba(245, 124, 0, 0.4);
+            margin-top: 10px;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 16px rgba(245, 124, 0, 0.6);
+        }
+
+        /* Froggy Jump Visual Scene */
+        .jump-scene {
+            position: relative;
+            width: 100%;
+            height: 120px;
+            background: rgba(0, 119, 190, 0.15);
+            border-radius: 15px;
+            margin: 15px 0;
+            display: flex;
+            align-items: center;
+            justify-content: space-around;
+            padding: 0 20px;
+            border: 2px dashed #81d4fa;
+        }
+
+        .frog-character {
+            font-size: 2.8rem;
+            position: absolute;
+            left: 20px;
+            transition: all 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            z-index: 3;
+        }
+
+        .pad-target {
+            font-size: 2rem;
+            opacity: 0.7;
+        }
+
+        /* Question & Lilypad Options */
+        .question-box {
+            background: #ffffff;
+            border: 2px solid #b3e5fc;
+            border-radius: 12px;
+            padding: 15px;
+            width: 100%;
+            margin-bottom: 15px;
+            font-weight: 600;
+            font-size: 1.1rem;
+            color: #1a237e;
+            text-align: left;
+        }
+
+        .options-container {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 10px;
+            width: 100%;
+        }
+
+        .lilypad-option {
+            background: #e8f5e9;
+            border: 2px solid var(--leaf-green);
+            color: #1b5e20;
+            border-radius: 12px;
+            padding: 12px 18px;
+            text-align: left;
+            font-size: 0.98rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .lilypad-option:hover {
+            background: var(--leaf-hover);
+            color: white;
+            transform: translateX(5px);
+        }
+
+        .lilypad-option.correct {
+            background: #a5d6a7 !important;
+            border-color: #2e7d32 !important;
+            color: #1b5e20;
+        }
+
+        .lilypad-option.wrong {
+            background: #ef9a9a !important;
+            border-color: var(--danger-red) !important;
+            color: #b71c1c;
+        }
+
+        /* Explanation Box */
+        .explanation-box {
+            display: none;
+            margin-top: 15px;
+            padding: 12px;
+            background: #e1f5fe;
+            border-left: 5px solid #0288d1;
+            border-radius: 8px;
+            text-align: left;
+            font-size: 0.9rem;
+        }
+
+        .explanation-box.active {
+            display: block;
+        }
+
+        /* Avatar Selection */
+        .avatar-select {
+            display: flex;
+            gap: 15px;
+            margin: 15px 0;
+        }
+
+        .avatar-opt {
+            font-size: 2.5rem;
+            padding: 10px;
+            border: 3px solid transparent;
+            border-radius: 15px;
+            cursor: pointer;
+            background: #f5f5f5;
+        }
+
+        .avatar-opt.selected {
+            border-color: #ff9800;
+            background: #fff3e0;
+        }
+
+        input[type="text"] {
+            padding: 10px 18px;
+            border-radius: 20px;
+            border: 2px solid #ccc;
+            outline: none;
+            font-size: 1rem;
+            text-align: center;
+            margin-bottom: 10px;
+        }
+
+        /* Summary List */
+        .summary-box {
+            max-height: 220px;
+            overflow-y: auto;
+            width: 100%;
+            text-align: left;
+            border: 1px solid #ddd;
+            padding: 10px;
+            border-radius: 10px;
+            background: #fafafa;
+            margin: 10px 0;
+        }
+
+        .summary-item {
+            padding: 8px 0;
+            border-bottom: 1px solid #eee;
+            font-size: 0.88rem;
+        }
+
+        @media (max-width: 600px) {
+            .game-wrapper {
+                min-height: 98vh;
+            }
+            .question-box {
+                font-size: 0.95rem;
+            }
+            .lilypad-option {
+                font-size: 0.88rem;
+                padding: 10px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Canvas Background Air -->
+    <canvas id="waterCanvas"></canvas>
+
+    <div class="game-wrapper">
+        <!-- Header Controls -->
+        <header>
+            <div class="user-info">
+                <span id="displayAvatar">🐸</span>
+                <span id="displayName">Pemain</span>
+            </div>
+            <div class="stats-group">
+                <div class="stat-badge" title="Nyawa">❤️ <span id="lives">3</span></div>
+                <div class="stat-badge" title="Skor">⭐ <span id="score">0</span></div>
+                <div class="stat-badge" style="cursor:pointer;" onclick="toggleAudio()" id="audioBtn">🔊</div>
+            </div>
+        </header>
+
+        <!-- SCREEN 1: Start Game -->
+        <div id="startScreen" class="screen active">
+            <h1>🐸 Froggy Jump: Teks Deskripsi</h1>
+            <p>Bantu Katak melompati daun teratai dengan menjawab 10 soal Teks Deskripsi Kelas 7 SMP secara tepat!</p>
+
+            <input type="text" id="playerName" placeholder="Nama Siswa..." maxlength="15" value="Siswa SMP">
+
+            <p style="font-weight: bold; margin-bottom: 5px;">Pilih Karakter Katak:</p>
+            <div class="avatar-select">
+                <div class="avatar-opt selected" onclick="chooseAvatar('🐸', this)">🐸</div>
+                <div class="avatar-opt" onclick="chooseAvatar('🦎', this)">🦎</div>
+                <div class="avatar-opt" onclick="chooseAvatar('🐢', this)">🐢</div>
+            </div>
+
+            <button class="btn" onclick="startGame()">Mulai Melompat 🚀</button>
+        </div>
+
+        <!-- SCREEN 2: Quiz Gameplay Froggy Jump -->
+        <div id="quizScreen" class="screen">
+            <!-- Visual Lompatan -->
+            <div class="jump-scene">
+                <div class="frog-character" id="frogChar">🐸</div>
+                <div class="pad-target">🪷</div>
+                <div class="pad-target">🪷</div>
+                <div class="pad-target">🪷</div>
+                <div class="pad-target">🏁</div>
+            </div>
+
+            <div class="question-box" id="questionText">Soal akan muncul di sini...</div>
+
+            <div class="options-container" id="optionsGrid">
+                <!-- Daun Teratai Opsi -->
+            </div>
+
+            <div class="explanation-box" id="explanationBox">
+                <strong>Pembahasan:</strong>
+                <p id="explanationText"></p>
+            </div>
+
+            <button class="btn" id="nextBtn" style="display:none;" onclick="nextQuestion()">Melompat Lagi ▶️</button>
+        </div>
+
+        <!-- SCREEN 3: Result Game -->
+        <div id="endScreen" class="screen">
+            <h1 id="endTitle">Petualangan Selesai!</h1>
+            <p>Hasil evaluasi pemahaman Teks Deskripsi kamu:</p>
+
+            <h2 id="finalScore" style="color: #0288d1; font-size: 2.5rem; margin: 10px 0;">⭐ 0 Poin</h2>
+
+            <div class="summary-box" id="summaryList">
+                <!-- Ringkasan Soal -->
+            </div>
+
+            <button class="btn" onclick="resetGame()">Main Ulang 🔄</button>
+        </div>
+    </div>
+
+    <script>
+        /* ==================== DATA SOAL (10 SOAL MATERI TEKS DESKRIPSI) ==================== */
+        const quizData = [
+            {
+                q: "1. Teks deskripsi adalah teks yang bertujuan untuk...",
+                opts: [
+                    "A. Menceritakan kisah khayalan secara runtut",
+                    "B. Menggambarkan objek/tempat secara rinci hingga terasa nyata",
+                    "C. Meyakinkan pembaca agar mengikuti pendapat penulis",
+                    "D. Menjelaskan tata cara penggunaan suatu alat"
+                ],
+                ans: 1,
+                exp: "Teks deskripsi menggambarkan objek secara rinci agar pembaca seolah melihat, mendengar, atau merasakannya sendiri."
+            },
+            {
+                q: "2. Objek yang dibahas dalam teks deskripsi bersifat...",
+                opts: [
+                    "A. Khusus dan spesifik",
+                    "B. Umum dan menyeluruh",
+                    "C. Fiktif dan imajinatif",
+                    "D. Bebas tanpa batasan"
+                ],
+                exp: "Objek teks deskripsi bersifat khusus/spesifik (contoh: 'Kucingku si Manis', bukan 'kucing' secara umum).",
+                ans: 0
+            },
+            {
+                q: "3. Kalimat yang melibatkan panca indra **penglihatan** adalah...",
+                opts: [
+                    "A. Suara ombak bergulung saling bersautan.",
+                    "B. Kulit buah durian itu sangat kasar dan tajam.",
+                    "C. Pasir pantai putih bersih membentang luas di bawah sinar matahari.",
+                    "D. Bau harum melati memenuhi ruangan kelas."
+                ],
+                ans: 2,
+                exp: "Pasir putih bersih membentang ditangkap oleh indra penglihatan (mata)."
+            },
+            {
+                q: "4. Struktur teks deskripsi bagian awal yang berisi gambaran umum objek dinamakan...",
+                opts: [
+                    "A. Deskripsi Bagian",
+                    "B. Identifikasi",
+                    "C. Simpulan",
+                    "D. Reorientasi"
+                ],
+                ans: 1,
+                exp: "Identifikasi berisi penetapan identitas, lokasi, dan gambaran umum objek."
+            },
+            {
+                q: "5. Bagian struktur yang berisi perincian fisik atau sifat khusus objek disebut...",
+                opts: [
+                    "A. Identifikasi",
+                    "B. Penutup",
+                    "C. Deskripsi Bagian",
+                    "D. Orientasi"
+                ],
+                ans: 2,
+                exp: "Deskripsi bagian merinci warna, bentuk, ukuran, atau bagian-bagian dari objek."
+            },
+            {
+                q: "6. Manakah yang merupakan kelompok **kata sifat (adjektiva)**?",
+                opts: [
+                    "A. Berlari, melompat, menari",
+                    "B. Gunung, sungai, lautan",
+                    "C. Indah, megah, lembut, ramah",
+                    "D. Di, ke, dari, daripada"
+                ],
+                ans: 2,
+                exp: "'Indah', 'megah', 'lembut', dan 'ramah' adalah kata sifat untuk mendeskripsikan keadaan."
+            },
+            {
+                q: "7. Kalimat yang menggunakan **kata konkret** untuk memperjelas deskripsi adalah...",
+                opts: [
+                    "A. Pemandangan di sana bagus sekali.",
+                    "B. Bunga itu warnanya sangat menarik.",
+                    "C. Mawar merah itu memiliki tinggi 30 cm dengan duri-duri kecil tajam.",
+                    "D. Kucing itu sangat lucu dan pintar."
+                ],
+                ans: 2,
+                exp: "Kata konkret menyebutkan fakta fisik nyata (tinggi 30 cm, mawar merah, duri tajam)."
+            },
+            {
+                q: "8. Gaya bahasa/majas yang menggambarkan benda mati seolah bernyawa manusia disebut...",
+                opts: [
+                    "A. Hiperbola",
+                    "B. Personifikasi",
+                    "C. Metafora",
+                    "D. Simile"
+                ],
+                ans: 1,
+                exp: "Personifikasi mengumpamakan benda mati seolah-olah memiliki sifat seperti manusia."
+            },
+            {
+                q: "9. Contoh kalimat bermajas **personifikasi** di bawah ini adalah...",
+                opts: [
+                    "A. Hujan deras mengguyur kota Jakarta sejak pagi.",
+                    "B. Angin malam berbisik lembut menyampaikan kerinduan.",
+                    "C. Air laut itu rasanya asin.",
+                    "D. Rumah tua itu terbuat dari kayu jati."
+                ],
+                ans: 1,
+                exp: "'Angin malam berbisik' adalah pengumpamaan angin (benda mati) dapat berbisik seperti manusia."
+            },
+            {
+                q: "10. Bagian akhir teks deskripsi yang memuat pendapat akhir/kesan penulis disebut...",
+                opts: [
+                    "A. Simpulan / Kesan",
+                    "B. Deskripsi Bagian",
+                    "C. Identifikasi",
+                    "D. Pembuka"
+                ],
+                ans: 0,
+                exp: "Simpulan/kesan berisi pandangan umum atau tanggapan akhir penulis terhadap objek."
+            }
+        ];
+
+        /* ==================== STATE MANAGEMENT ==================== */
+        let state = {
+            name: "Siswa SMP",
+            avatar: "🐸",
+            currentIdx: 0,
+            score: 0,
+            lives: 3,
+            audio: true,
+            history: []
+        };
+
+        /* ==================== AUDIO SYNTHESIZER ==================== */
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+        function playSound(type) {
+            if (!state.audio) return;
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            const now = audioCtx.currentTime;
+
+            if (type === 'jump') {
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(300, now);
+                osc.frequency.exponentialRampToValueAtTime(600, now + 0.15);
+                gain.gain.setValueAtTime(0.3, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.15);
+                osc.start(now);
+                osc.stop(now + 0.15);
+            } else if (type === 'correct') {
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(523, now);
+                osc.frequency.exponentialRampToValueAtTime(783, now + 0.2);
+                gain.gain.setValueAtTime(0.3, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.2);
+                osc.start(now);
+                osc.stop(now + 0.2);
+            } else if (type === 'wrong') {
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(200, now);
+                osc.frequency.exponentialRampToValueAtTime(100, now + 0.2);
+                gain.gain.setValueAtTime(0.3, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.2);
+                osc.start(now);
+                osc.stop(now + 0.2);
+            }
+        }
+
+        function toggleAudio() {
+            state.audio = !state.audio;
+            document.getElementById('audioBtn').innerText = state.audio ? '🔊' : '🔇';
+        }
+
+        /* ==================== GAME LOGIC & UI ==================== */
+        function chooseAvatar(emoji, el) {
+            state.avatar = emoji;
+            document.querySelectorAll('.avatar-opt').forEach(a => a.classList.remove('selected'));
+            el.classList.add('selected');
+        }
+
+        function startGame() {
+            const input = document.getElementById('playerName').value.trim();
+            if (input) state.name = input;
+
+            document.getElementById('displayName').innerText = state.name;
+            document.getElementById('displayAvatar').innerText = state.avatar;
+            document.getElementById('frogChar').innerText = state.avatar;
+
+            showScreen('quizScreen');
+            loadQuestion();
+        }
+
+        function showScreen(id) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            document.getElementById(id).classList.add('active');
+        }
+
+        function loadQuestion() {
+            const q = quizData[state.currentIdx];
+            document.getElementById('questionText').innerText = q.q;
+
+            const grid = document.getElementById('optionsGrid');
+            grid.innerHTML = '';
+
+            q.opts.forEach((optText, i) => {
+                const btn = document.createElement('div');
+                btn.className = 'lilypad-option';
+                btn.innerText = optText;
+                btn.onclick = () => checkAnswer(i, btn);
+                grid.appendChild(btn);
+            });
+
+            document.getElementById('explanationBox').classList.remove('active');
+            document.getElementById('nextBtn').style.display = 'none';
+
+            // Reset Frog position animation
+            const frog = document.getElementById('frogChar');
+            const percent = (state.currentIdx / 10) * 75;
+            frog.style.left = `calc(${percent}% + 20px)`;
+        }
+
+        function checkAnswer(selectedIdx, btnEl) {
+            const q = quizData[state.currentIdx];
+            const allOpts = document.querySelectorAll('.lilypad-option');
+            allOpts.forEach(o => o.style.pointerEvents = 'none');
+
+            const isCorrect = selectedIdx === q.ans;
+
+            if (isCorrect) {
+                playSound('jump');
+                setTimeout(() => playSound('correct'), 150);
+                btnEl.classList.add('correct');
+                state.score += 100;
+                triggerSplash();
+
+                // Move frog forward
+                const frog = document.getElementById('frogChar');
+                const nextPercent = ((state.currentIdx + 1) / 10) * 75;
+                frog.style.left = `calc(${nextPercent}% + 20px)`;
+            } else {
+                playSound('wrong');
+                btnEl.classList.add('wrong');
+                allOpts[q.ans].classList.add('correct');
+                state.lives--;
+            }
+
+            // Save History
+            state.history.push({
+                question: q.q,
+                isCorrect: isCorrect,
+                exp: q.exp
+            });
+
+            // Update stats
+            document.getElementById('lives').innerText = state.lives;
+            document.getElementById('score').innerText = state.score;
+
+            // Show explanation
+            document.getElementById('explanationText').innerText = q.exp;
+            document.getElementById('explanationBox').classList.add('active');
+            document.getElementById('nextBtn').style.display = 'inline-block';
+
+            if (state.lives <= 0) {
+                document.getElementById('nextBtn').innerText = "Lihat Hasil 🏁";
+            }
+        }
+
+        function nextQuestion() {
+            if (state.lives <= 0 || state.currentIdx >= quizData.length - 1) {
+                finishGame();
+                return;
+            }
+            state.currentIdx++;
+            loadQuestion();
+        }
+
+        function finishGame() {
+            showScreen('endScreen');
+
+            document.getElementById('finalScore').innerText = `⭐ ${state.score} Poin`;
+            document.getElementById('endTitle').innerText = state.lives <= 0 ? "Kesempatan Habis!" : "Selamat, Misi Selesai!";
+
+            const summaryList = document.getElementById('summaryList');
+            summaryList.innerHTML = '';
+
+            state.history.forEach((h, i) => {
+                const item = document.createElement('div');
+                item.className = 'summary-item';
+                item.innerHTML = `
+                    <strong style="color:${h.isCorrect ? 'green' : 'red'};">Soal ${i+1}: ${h.isCorrect ? 'Benar (+100)' : 'Salah'}</strong>
+                    <div>${h.question}</div>
+                    <div style="color:#666; font-size:0.85rem; margin-top:2px;">💡 ${h.exp}</div>
+                `;
+                summaryList.appendChild(item);
+            });
+        }
+
+        function resetGame() {
+            state.currentIdx = 0;
+            state.score = 0;
+            state.lives = 3;
+            state.history = [];
+
+            document.getElementById('lives').innerText = state.lives;
+            document.getElementById('score').innerText = state.score;
+
+            showScreen('startScreen');
+        }
+
+        /* ==================== WATER CANVAS ANIMATION ==================== */
+        const canvas = document.getElementById('waterCanvas');
+        const ctx = canvas.getContext('2d');
+        let w = canvas.width = window.innerWidth;
+        let h = canvas.height = window.innerHeight;
+
+        window.addEventListener('resize', () => {
+            w = canvas.width = window.innerWidth;
+            h = canvas.height = window.innerHeight;
+        });
+
+        let particles = [];
+        let waveOffset = 0;
+
+        function triggerSplash() {
+            for (let i = 0; i < 20; i++) {
+                particles.push({
+                    x: w / 2,
+                    y: h / 2,
+                    vx: (Math.random() - 0.5) * 6,
+                    vy: (Math.random() - 0.5) * 6 - 2,
+                    radius: Math.random() * 5 + 2,
+                    alpha: 1
+                });
+            }
+        }
+
+        function renderWater() {
+            ctx.clearRect(0, 0, w, h);
+
+            // Water Waves
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.1)';
+            ctx.beginPath();
+            for (let x = 0; x <= w; x += 30) {
+                const y = Math.sin((x + waveOffset) * 0.015) * 10 + h - 100;
+                ctx.lineTo(x, y);
+            }
+            ctx.lineTo(w, h);
+            ctx.lineTo(0, h);
+            ctx.fill();
+
+            // Splash Particles
+            particles.forEach((p, idx) => {
+                p.x += p.vx;
+                p.y += p.vy;
+                p.alpha -= 0.025;
+
+                ctx.fillStyle = `rgba(255, 255, 255, ${Math.max(p.alpha, 0)})`;
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+                ctx.fill();
+
+                if (p.alpha <= 0) particles.splice(idx, 1);
+            });
+
+            waveOffset += 2;
+            requestAnimationFrame(renderWater);
+        }
+
+        renderWater();
+    </script>
+</body>
+</html>
